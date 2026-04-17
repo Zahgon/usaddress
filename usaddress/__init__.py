@@ -669,160 +669,35 @@ except OSError:
 
 
 def parse(address_string: str) -> list[tuple[str, str]]:
-    tokens = tokenize(address_string)
-
-    if not tokens:
-        return []
-
-    features = tokens2features(tokens)
-
-    tags = TAGGER.tag(features)
-    return list(zip(tokens, tags))
+    pass
 
 
 def tag(address_string: str, tag_mapping=None) -> tuple[dict[str, str], str]:
-    tagged_components: dict[str, list] = {}
-
-    last_label = None
-    is_intersection = False
-    og_labels = []
-
-    for token, label in parse(address_string):
-        if label == "IntersectionSeparator":
-            is_intersection = True
-        if "StreetName" in label and is_intersection:
-            label = "Second" + label
-
-        # saving old label
-        og_labels.append(label)
-        # map tag to a new tag if tag mapping is provided
-        if tag_mapping and tag_mapping.get(label):
-            label = tag_mapping.get(label)
-        else:
-            label = label
-
-        if label == last_label:
-            tagged_components[label].append(token)
-        elif label not in tagged_components:
-            tagged_components[label] = [token]
-        else:
-            raise RepeatedLabelError(address_string, parse(address_string), label)
-
-        last_label = label
-
-    tagged_address: dict[str, str] = {}
-    for token in tagged_components:
-        component = " ".join(tagged_components[token])
-        component = component.strip(" ,;")
-        tagged_address[token] = component
-
-    if "AddressNumber" in og_labels and not is_intersection:
-        address_type = "Street Address"
-    elif is_intersection and "AddressNumber" not in og_labels:
-        address_type = "Intersection"
-    elif "USPSBoxID" in og_labels:
-        address_type = "PO Box"
-    else:
-        address_type = "Ambiguous"
-
-    return tagged_address, address_type
+    pass
 
 
 def tokenize(address_string: str) -> list[str]:
-    if isinstance(address_string, bytes):
-        address_string = str(address_string, encoding="utf-8")
-    address_string = re.sub("(&#38;)|(&amp;)", "&", address_string)
-    re_tokens = re.compile(
-        r"""
-    \(*\b[^\s,;#&()]+[.,;)\n]*   # ['ab. cd,ef '] -> ['ab.', 'cd,', 'ef']
-    |
-    [#&]                       # [^'#abc'] -> ['#']
-    """,
-        re.VERBOSE | re.UNICODE,
-    )
-
-    tokens = re_tokens.findall(address_string)
-
-    if not tokens:
-        return []
-
-    return tokens
+    pass
 
 
 Feature = dict[str, typing.Union[str, bool, "Feature"]]
 
 
 def tokenFeatures(token: str) -> Feature:
-    if token in ("&", "#", "½"):
-        token_clean = token
-    else:
-        token_clean = re.sub(r"(^[\W]*)|([^.\w]*$)", "", token, flags=re.UNICODE)
-
-    token_abbrev = re.sub(r"[.]", "", token_clean.lower())
-    features = {
-        "abbrev": token_clean[-1] == ".",
-        "digits": digits(token_clean),
-        "word": (token_abbrev if not token_abbrev.isdigit() else False),
-        "trailing.zeros": (
-            trailingZeros(token_abbrev) if token_abbrev.isdigit() else False
-        ),
-        "length": (
-            "d:" + str(len(token_abbrev))
-            if token_abbrev.isdigit()
-            else "w:" + str(len(token_abbrev))
-        ),
-        "endsinpunc": (
-            token[-1] if bool(re.match(r".+[^.\w]", token, flags=re.UNICODE)) else False
-        ),
-        "directional": token_abbrev in DIRECTIONS,
-        "street_name": token_abbrev in STREET_NAMES,
-        "has.vowels": bool(set(token_abbrev[1:]) & set("aeiou")),
-    }
-
-    return features
+    pass
 
 
 def tokens2features(address: list[str]) -> list[Feature]:
-    feature_sequence = [tokenFeatures(address[0])]
-    previous_features = feature_sequence[-1].copy()
-
-    for token in address[1:]:
-        token_features = tokenFeatures(token)
-        current_features = token_features.copy()
-
-        feature_sequence[-1]["next"] = current_features
-        token_features["previous"] = previous_features
-
-        feature_sequence.append(token_features)
-
-        previous_features = current_features
-
-    feature_sequence[0]["address.start"] = True
-    feature_sequence[-1]["address.end"] = True
-
-    if len(feature_sequence) > 1:
-        feature_sequence[1]["previous"]["address.start"] = True  # type: ignore [index]
-        feature_sequence[-2]["next"]["address.end"] = True  # type: ignore [index]
-
-    return feature_sequence
+    pass
 
 
 def digits(token: str) -> typing.Literal["all_digits", "some_digits", "no_digits"]:
-    if token.isdigit():
-        return "all_digits"
-    elif set(token) & set(string.digits):
-        return "some_digits"
-    else:
-        return "no_digits"
+    pass
 
 
 # for some reason mypy can't believe that this will return a str as of 10/2024
 def trailingZeros(token):
-    results = re.findall(r"(0+)$", token)
-    if results:
-        return results[0]
-    else:
-        return ""
+    pass
 
 
 class RepeatedLabelError(probableparsing.RepeatedLabelError):
